@@ -10,10 +10,14 @@ Nothing is downloaded unless you ask for a feature that needs it: tags for `anal
 | Part | License | What it means for you |
 |---|---|---|
 | music-sense code | MIT | Use it for anything. |
-| Essentia Discogs-EffNet and the genre, mood, instrument, voice and danceability heads | **CC BY-NC-SA 4.0** | **Non-commercial use only.** Share-alike applies to adapted models. If you use the tags in a commercial product you need a license from the Music Technology Group (UPF). |
+| Essentia Discogs-EffNet and the genre, mood, instrument, voice and danceability heads | **CC BY-NC-SA 4.0** (see the note below) | **Non-commercial use only.** Share-alike applies to adapted models. If you use the tags in a commercial product you need a license from the Music Technology Group (UPF). |
 | HTDemucs weights (Meta) and the ONNX export | MIT | Free for any use. |
 | faster-whisper `small` (Systran conversion of OpenAI Whisper) | MIT | Free for any use. |
 
+The Essentia documentation states CC BY-NC-SA 4.0 for the models.
+The `LICENSE` file that a public mirror of the EffNet file carries holds the CC BY-NC-ND 4.0 text instead.
+The two sources disagree on share-alike versus no-derivatives, and both forbid commercial use.
+This project treats the stricter reading as the safe one: use the tags for non-commercial work only, and do not redistribute changed copies of the models.
 The tag models are the only non-commercial part.
 The code that calls them is MIT and does not copy them.
 If you need a fully commercial-safe build, replace `tags.py` models with your own and leave the rest as is.

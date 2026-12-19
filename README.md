@@ -139,7 +139,8 @@ Measured on a 12-core CPU with threads capped at 4, on songs of 1:48 to 2:47.
 | `cut` | 1.5 s | 0.25 GB |
 
 Stem separation takes about 0.7 times the song length on CPU.
-@@WHISPER@@
+With vocals found, a 70 s mix of a song and speech took 58 s and peaked at 1.5 GB, including loading the speech model.
+The speech model is loaded only after Demucs has released its memory.
 Analysis decodes to 22050 Hz mono; stems use 44100 Hz stereo in 7.8 s segments, so memory does not grow with song length.
 
 ## Models and licenses
@@ -186,7 +187,8 @@ uv run pytest -m models -p no:xdist --no-cov -o addopts=""
 
 ## Limits
 
-- Tempo can be half or double the felt pulse. The JSON lists both.
+- Tempo can be half or double the felt pulse.
+  The JSON lists both.
 - Key and section labels are estimates and can be wrong on music without clear harmony or repeats.
 - Tags are model guesses trained on other music.
 - Lyrics from singing are often wrong; treat them as a draft.
