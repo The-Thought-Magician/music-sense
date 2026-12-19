@@ -150,3 +150,50 @@ def test_stats_ignore_pauses_inside_bridged_gaps():
     assert r["level_spread_db"] < 20
     act, _ = fit.voice_activity(v, SR, bridge=False)
     assert act.sum() < fit.voice_activity(v, SR)[0].sum()
+
+
+def _narration(dur=24.0):
+    return speech_like(dur, amp=0.3, pauses=((3.0, 4.2), (10.0, 16.0)))
+
+
+def test_quiet_steady_pad_sits_well():
+    pad = tone([36, 43, 48], 24.0, SR, amp=0.05, harmonics=2)
+    r = fit.analyze(pad, _narration(), SR)
+    assert r["score"] >= 75, r
+    assert r["verdict"].startswith("Sits well")
+    assert r["swells"] == []
+
+
+def test_loud_bright_noise_bed_scores_low():
+    from synth import bandpass, noise
+
+    bed = bandpass(noise(24.0, SR, 1.0, seed=5), 300, 3400, SR) * 0.8
+    r = fit.analyze(bed, _narration(), SR)
+    assert r["score"] <= 35, r
+    assert r["verdict"].startswith("Fights")
+
+
+def test_score_not_saturated_by_ordinary_dynamics():
+    # a pad with a gentle 4 dB tremolo must stay clearly above the "fights" band
+    t = np.arange(int(24 * SR)) / SR
+    pad = tone([36, 43, 48], 24.0, SR, amp=0.05, harmonics=2) * (1 + 0.2 * np.sin(2 * np.pi * 0.2 * t))
+    assert fit.analyze(pad.astype(np.float32), _narration(), SR)["score"] >= 60
+
+
+def test_swell_under_words_flagged_at_those_times_only():
+    pad = tone([36, 43, 48], 24.0, SR, amp=0.03, harmonics=2)
+    t = np.arange(len(pad)) / SR
+    under_words = np.where((t > 6.0) & (t < 8.0), 15.0, 1.0)  # voice speaks 4.2-10.0
+    in_pause = np.where((t > 11.0) & (t < 14.5), 15.0, 1.0)  # voice is silent 10.0-16.0
+    r = fit.analyze((pad * under_words).astype(np.float32), _narration(), SR)
+    assert any(5.0 <= s["time"] <= 8.5 for s in r["swells"])
+    r2 = fit.analyze((pad * in_pause).astype(np.float32), _narration(), SR)
+    assert not any(10.0 <= s["time"] <= 16.0 for s in r2["swells"])
+    flat = fit.analyze(pad, _narration(), SR)
+    assert r["score"] < flat["score"]
+
+
+def test_score_uses_ratio_after_gain_and_ducking():
+    r = fit.analyze(tone([36, 43, 48], 24.0, SR, amp=0.05, harmonics=2), _narration(), SR)
+    assert 0 <= r["clarity"] <= 1 and r["clarity"] > 0.9
+    assert r["clear_ratio_db"] >= 15

@@ -75,15 +75,15 @@ It finds where the voice speaks, compares the music and the voice in the speech 
 - where the music is loud while the voice speaks (clash),
 - moments where the music swells under words,
 - sidechain ducking settings and a ready `ffmpeg` filter using `sidechaincompress`,
-- an overall score and whether the music needs a cut to match the video length.
+- an overall score (voice-to-music ratio in the speech band after the recommended gain and ducking, reduced for music that fills the speech band and for swells under words) and whether the music needs a cut to match the video length.
 
 ```
-$ music-sense fit song.mp3 --voice narration.wav --video-length 40
-song.mp3 under narration.wav: score 43/100. Fights with a voice: expect clashes even after lowering and ducking.
-Recommended music gain: -15.2 dB (music 18 dB under the voice in the speech band)
-Ducking: sidechaincompress=threshold=0.0352:ratio=10.0:attack=15:release=186
-Swells under words: 1 at 0:01
-Music is 154 s, video is 40 s: run `music-sense cut <music> --to 40` to trim it with a phrase-end fade.
+$ music-sense fit song.mp3 --voice narration.wav --video-length 74
+song.mp3 under narration.wav: score 96/100. Sits well under a voice with little work.
+Recommended music gain: -25.0 dB (music 18 dB under the voice in the speech band)
+Ducking: sidechaincompress=threshold=0.0289:ratio=10.0:attack=15:release=279
+Swells under words: 1 at 0:02
+Music is 154 s, video is 74 s: run `music-sense cut <music> --to 74` to trim it with a phrase-end fade.
 ```
 
 It writes `DIR/song__under__narration.{json,md,png}`; the PNG overlays voice activity on the music level.

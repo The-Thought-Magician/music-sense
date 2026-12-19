@@ -16,6 +16,9 @@ def step_s(sr):
 
 RATIO_DB = 18.0
 GAIN_PERCENTILE = 85
+MAX_DUCK_DB = 10.0  # most ducking we credit
+CLEAR_LOW_DB = 6.0  # voice this far above the music: barely clear
+CLEAR_HIGH_DB = 15.0  # voice this far above the music: clear
 
 
 def voice_activity(voice, sr, bridge=True):
@@ -44,7 +47,7 @@ def verdict(score):
         return "Sits well under a voice with little work."
     if score >= 50:
         return "Workable under a voice if you lower it and duck it."
-    return "Fights with a voice: expect clashes even after lowering and ducking."
+    return "Fights with a voice: it fills the speech band, so even a low level may mask words."
 
 
 def _runs(act):
@@ -135,13 +138,15 @@ def analyze(music, voice, sr, ratio_db=RATIO_DB, video_length=None):
     swells = _swells(music_db, act, step)
     duck = _ducking(diff_after, _rms_db(voice, sr)[:n][strict], gaps)
     spread = float(np.percentile(diff, 95) - np.percentile(diff, 50))
-    minutes = max(act.sum() * step / 60, 1e-9)
     share = voiceband.analyze(music, sr)["mean_share"]
-    pen_spread = float(np.clip((spread - 4) / 14, 0, 1))
-    pen_swell = float(np.clip(len(swells) / minutes / 4, 0, 1))
-    pen_share = float(np.clip((share - 0.2) / 0.6, 0, 1))
-    pen_duck = float(np.clip(duck["depth_needed_db"] / 12, 0, 1))
-    score = int(round(100 * (1 - 0.3 * pen_spread - 0.25 * pen_swell - 0.25 * pen_share - 0.2 * pen_duck)))
+    # Voice-to-music ratio in the speech band while the voice speaks, after the recommended
+    # gain and the ducking (capped at what a compressor can do cleanly).
+    applied_duck = min(duck["depth_needed_db"], MAX_DUCK_DB)
+    clear = -(diff + gain - applied_duck)
+    clarity = float(np.mean(np.clip((clear - CLEAR_LOW_DB) / (CLEAR_HIGH_DB - CLEAR_LOW_DB), 0, 1)))
+    overlap = float(np.clip((share - 0.3) / 0.6, 0, 1))
+    swell_factor = 1 - min(0.2, 0.04 * len(swells))
+    score = int(round(100 * clarity * (1 - 0.7 * overlap) * swell_factor))
     afilter = (
         f"[1:a]asplit=2[vo][sc];[0:a]volume={gain:.1f}dB[m];"
         f"[m][sc]sidechaincompress=threshold={duck['threshold']}:ratio={duck['ratio']}:"
@@ -157,4 +162,6 @@ def analyze(music, voice, sr, ratio_db=RATIO_DB, video_length=None):
         "music_speech_band_share": round(share, 3),
         "level_spread_db": round(spread, 1),
         "swells": swells, "ducking": duck,
+        "clarity": round(clarity, 3),
+        "clear_ratio_db": round(float(np.percentile(clear, 10)), 1),
     }  # fmt: skip
