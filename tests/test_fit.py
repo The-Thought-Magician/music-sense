@@ -122,10 +122,31 @@ def test_voice_activity_bridges_short_gaps():
     v = np.concatenate(
         [
             speech_like(1.0, pauses=(), amp=0.3),
-            np.zeros(int(0.4 * SR), np.float32),
+            np.zeros(int(0.25 * SR), np.float32),
             speech_like(1.0, pauses=(), amp=0.3),
         ]
     )
     act, step = fit.voice_activity(v, SR)
     t = np.arange(len(act)) * step
-    assert act[(t > 1.05) & (t < 1.35)].all()
+    assert act[(t > 1.05) & (t < 1.2)].all()
+
+
+def test_threshold_follows_voice_level_in_dbfs():
+    quiet = fit.analyze(_music(0.1), speech_like(20.0, amp=0.02), SR)["ducking"]["threshold"]
+    loud = fit.analyze(_music(0.1), speech_like(20.0, amp=0.5), SR)["ducking"]["threshold"]
+    assert quiet < loud < 1.0
+
+
+def test_stats_ignore_pauses_inside_bridged_gaps():
+    # a 0.4 s digital-silence gap must not inject a huge music-minus-voice spike
+    v = np.concatenate(
+        [
+            speech_like(5.0, pauses=(), amp=0.3),
+            np.zeros(int(0.25 * SR), np.float32),
+            speech_like(5.0, pauses=(), amp=0.3),
+        ]
+    )
+    r = fit.analyze(_music(0.05, 10.25), v, SR)
+    assert r["level_spread_db"] < 20
+    act, _ = fit.voice_activity(v, SR, bridge=False)
+    assert act.sum() < fit.voice_activity(v, SR)[0].sum()

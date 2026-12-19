@@ -66,3 +66,22 @@ def test_single_beat_returns_empty(monkeypatch):
     monkeypatch.setattr(librosa.beat, "beat_track", lambda **kw: (120.0, np.array([5])))
     r = rhythm.analyze(click_track(120, 5), SR)
     assert r["beat_times"] == [] and r["tempo_bpm"] == 0.0
+
+
+def test_double_time_is_halved_when_half_pulse_is_as_strong():
+    # clicks at 150 BPM where every second click is accented: the felt pulse is 75
+    r = rhythm.analyze(click_track(150, 40, accent_every=2), SR)
+    assert r["tempo_bpm"] == pytest.approx(75, rel=0.04)
+    assert r["tempo_alternatives"][1] == pytest.approx(150, rel=0.03)
+
+
+def test_alternatives_listed():
+    r = rhythm.analyze(click_track(100, 30, accent_every=4), SR)
+    assert r["tempo_alternatives"] == [round(r["tempo_bpm"] / 2, 1), round(r["tempo_bpm"] * 2, 1)]
+
+
+def test_very_short_clip_does_not_crash():
+    from synth import noise
+
+    r = rhythm.analyze(noise(0.3), SR)
+    assert r["time_signature"] == "4/4"

@@ -24,23 +24,28 @@ def _fold_score(strengths, n):
 def analyze(y, sr):
     env = librosa.onset.onset_strength(y=y, sr=sr, hop_length=HOP)
     empty = {
-        "tempo_bpm": 0.0, "tempo_confidence": 0.0, "beat_times": [], "downbeat_times": [],
+        "tempo_bpm": 0.0, "tempo_confidence": 0.0, "tempo_alternatives": [], "beat_times": [], "downbeat_times": [],
         "time_signature": "4/4", "beats_per_bar": 4, "time_signature_confidence": 0.0,
     }  # fmt: skip
     if env.max() <= 1e-6:
         return empty
     tempo, beats = librosa.beat.beat_track(onset_envelope=env, sr=sr, hop_length=HOP)
     tempo = float(np.atleast_1d(tempo)[0])
+    ac = librosa.autocorrelate(env - env.mean())
+
+    def pulse(bpm):
+        lag = int(round(60.0 / bpm * sr / HOP))
+        if not 0 < lag < len(ac) - 1 or ac[0] <= 0:
+            return 0.0
+        return float(ac[max(1, lag - 1) : lag + 2].max() / ac[0])
+
+    if tempo > 135 and pulse(tempo / 2) >= 0.8 * pulse(tempo):
+        tempo, beats = librosa.beat.beat_track(onset_envelope=env, sr=sr, hop_length=HOP, bpm=tempo / 2)
+        tempo = float(np.atleast_1d(tempo)[0])
     beat_times = librosa.frames_to_time(beats, sr=sr, hop_length=HOP)
     if len(beat_times) < 2:
         return empty
-    # confidence: onset autocorrelation at the beat lag, relative to lag 0
-    ac = librosa.autocorrelate(env - env.mean())
-    lag = int(round(60.0 / tempo * sr / HOP))
-    conf = 0.0
-    if 0 < lag < len(ac) and ac[0] > 0:
-        window = ac[max(1, lag - 1) : lag + 2]
-        conf = float(np.clip(window.max() / ac[0] * 1.5, 0, 1))
+    conf = float(np.clip(pulse(tempo) * 1.5, 0, 1))
     strengths = _strength_at(env, beats)
     s3, p3 = _fold_score(strengths, 3)
     s4, p4 = _fold_score(strengths, 4)
@@ -53,6 +58,7 @@ def analyze(y, sr):
     return {
         "tempo_bpm": round(tempo, 2),
         "tempo_confidence": round(conf, 3),
+        "tempo_alternatives": [round(tempo / 2, 1), round(tempo * 2, 1)],
         "beat_times": [round(float(t), 3) for t in beat_times],
         "downbeat_times": [round(float(t), 3) for t in downbeats],
         "time_signature": f"{n}/4",

@@ -56,7 +56,11 @@ def analyze_file(path, *, services=None, stems=False, tags=True):
         "duration_s": round(len(y) / ASR, 2),
         "sample_rate": probe["sample_rate"],
         "analysis_sample_rate": ASR,
-        "tempo": {"bpm": rh["tempo_bpm"], "confidence": rh["tempo_confidence"]},
+        "tempo": {
+            "bpm": rh["tempo_bpm"],
+            "confidence": rh["tempo_confidence"],
+            "alternatives": rh["tempo_alternatives"],
+        },  # fmt: skip
         "time_signature": {
             "guess": rh["time_signature"],
             "confidence": rh["time_signature_confidence"],

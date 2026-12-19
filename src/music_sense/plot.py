@@ -54,7 +54,7 @@ def render_analysis(a, y, sr, out):
     dur = a["duration_s"]
     ratios = [2.2, 3.2, 2.2, 1.6, 0.9] + [1.1] * n_stem
     fig = plt.figure(figsize=(W, H + 1.8 * n_stem), dpi=DPI)
-    gs = GridSpec(len(ratios), 1, height_ratios=ratios, hspace=0.55, left=0.06, right=0.985, top=0.925, bottom=0.04)
+    gs = GridSpec(len(ratios), 1, height_ratios=ratios, hspace=0.55, left=0.06, right=0.985, top=0.89, bottom=0.04)
     _header(fig, a)
 
     ax = fig.add_subplot(gs[0])
@@ -92,7 +92,7 @@ def render_analysis(a, y, sr, out):
     ax.text(dur * 0.995, a["loudness"]["integrated_lufs"], " integrated", ha="right", va="bottom", fontsize=13)
     for ev in a["events"]:
         ax.axvspan(ev["start"], ev["end"], color="#54a24b" if ev["type"] == "build-up" else "#e45756", alpha=0.25)
-        ax.text(ev["start"], ax.get_ylim()[1], ev["type"], fontsize=12, va="top", rotation=90)
+        ax.text(ev["end"], 0.05, ev["type"], transform=ax.get_xaxis_transform(), fontsize=13, ha="left")
     _boundaries(ax, a["sections"])
     ax.set_ylabel("dB (LUFS-ish)")
     ax.set_title("Energy per second (green = build-up, red = drop)")

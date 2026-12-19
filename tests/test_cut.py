@@ -144,3 +144,18 @@ def test_trim_with_sparse_downbeats():
     a = {**analysis(60.0), "downbeat_times": [0.5], "beat_times": [0.5, 1.0]}
     p = cut.plan(a, 20.0)
     assert p["mode"] == "trim" and p["fade_s"] >= 1.5
+
+
+def test_late_first_bar_keeps_lead_in():
+    a = analysis(60.0, first=9.0)
+    p = cut.plan(a, 20.0)
+    assert p["start_s"] == 0.0 and "lead-in" in " ".join(p["notes"])
+
+
+def test_loop_with_lead_in_plays_intro_once():
+    a = analysis(30.0, first=9.0)
+    p = cut.plan(a, 70.0, loop=True)
+    assert p["start_s"] == 0.0 and p["loop"]["start_s"] == pytest.approx(9.0)
+    y = np.stack([tone([69], 30.0, SR, amp=0.5)] * 2)
+    out = cut.render(y, SR, p)
+    assert out.shape[1] == int(round(70.0 * SR)) and np.abs(np.diff(out[0])).max() < 0.2

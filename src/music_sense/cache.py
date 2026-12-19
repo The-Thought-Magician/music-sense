@@ -4,7 +4,7 @@ import json
 
 from . import models
 
-SCHEMA = "v1"
+SCHEMA = "v2"
 
 
 def key(file_hash, stems, tags=True):

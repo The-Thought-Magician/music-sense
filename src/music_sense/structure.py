@@ -7,8 +7,8 @@ from scipy.signal import find_peaks
 HOP = 2048
 BLOCK = 5 * HOP / 22050  # seconds per feature block at the analysis rate
 KERNEL = 8  # blocks on each side of the checkerboard kernel
-MIN_GAP = 7.0  # seconds between boundaries
-SAME = 0.90  # cosine similarity above which two sections share a label
+MIN_GAP = 10.0  # seconds between boundaries
+SAME = 0.65  # cosine similarity above which two sections share a label
 
 
 def _features(y, sr):
@@ -92,7 +92,7 @@ def analyze(y, sr, beat_times, downbeat_times):
     if len(f) >= 2 * KERNEL:
         nov = _novelty(f)
         peaks, _ = find_peaks(
-            nov, distance=int(MIN_GAP / BLOCK), height=max(nov.mean() + 0.6 * nov.std(), 0.15 * nov.max())
+            nov, distance=int(MIN_GAP / BLOCK), height=max(nov.mean() + 1.0 * nov.std(), 0.15 * nov.max())
         )
         for p in peaks:
             t = _snap(p * BLOCK, grid)
