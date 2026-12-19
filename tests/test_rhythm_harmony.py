@@ -1,0 +1,60 @@
+import numpy as np
+import pytest
+
+from music_sense import harmony, rhythm
+from synth import A_MINOR, C_MAJOR, SR, chords, click_track, silence
+
+
+@pytest.mark.parametrize("bpm", [100, 120])
+def test_tempo_click_track(bpm):
+    r = rhythm.analyze(click_track(bpm, 30, accent_every=4), SR)
+    assert r["tempo_bpm"] == pytest.approx(bpm, rel=0.03)
+    assert 0 <= r["tempo_confidence"] <= 1
+    gaps = np.diff(r["beat_times"])
+    assert np.median(gaps) == pytest.approx(60 / bpm, rel=0.05)
+
+
+def test_time_signature_four_and_three():
+    four = rhythm.analyze(click_track(120, 40, accent_every=4), SR)
+    three = rhythm.analyze(click_track(120, 40, accent_every=3), SR)
+    assert four["time_signature"] == "4/4" and four["beats_per_bar"] == 4
+    assert three["time_signature"] == "3/4" and three["beats_per_bar"] == 3
+
+
+def test_downbeats_follow_accents():
+    r = rhythm.analyze(click_track(120, 40, accent_every=4), SR)
+    d = r["downbeat_times"]
+    assert len(d) >= 8
+    assert np.median(np.diff(d)) == pytest.approx(2.0, rel=0.05)
+    # accents sit at multiples of 2 s
+    assert min(abs(d[1] % 2.0), abs(2.0 - d[1] % 2.0)) < 0.15
+
+
+def test_rhythm_silence_has_no_beats():
+    r = rhythm.analyze(silence(5), SR)
+    assert r["beat_times"] == [] and r["downbeat_times"] == []
+    assert r["tempo_confidence"] == 0
+    assert r["time_signature"] == "4/4"
+
+
+def test_rhythm_too_few_beats_defaults():
+    y = click_track(60, 3.0)
+    r = rhythm.analyze(y, SR)
+    assert r["time_signature"] == "4/4"
+
+
+def test_key_c_major():
+    k = harmony.estimate_key(chords(C_MAJOR * 4, 2.0), SR)
+    assert (k["tonic"], k["mode"]) == ("C", "major")
+    assert k["name"] == "C major"
+    assert 0 < k["confidence"] <= 1
+
+
+def test_key_a_minor():
+    k = harmony.estimate_key(chords(A_MINOR * 4, 2.0), SR)
+    assert (k["tonic"], k["mode"]) == ("A", "minor")
+
+
+def test_key_silence():
+    k = harmony.estimate_key(silence(4), SR)
+    assert k["name"] == "unknown" and k["confidence"] == 0
