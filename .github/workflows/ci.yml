@@ -19,6 +19,9 @@ jobs:
         run: |
           uv run ruff check .
           uv run ruff format --check .
+      - name: Warm the numba cache in one process
+        # librosa compiles and caches its numba functions on first use; four test workers doing that at once on a cold cache crashed with a segfault.
+        run: uv run python -c "import numpy as np, librosa; y = np.random.default_rng(0).standard_normal(22050 * 4).astype('float32'); librosa.beat.beat_track(y=y, sr=22050)"
       - name: Test (model tests are skipped)
         run: uv run pytest -n 4 --cov=music_sense
         env:
