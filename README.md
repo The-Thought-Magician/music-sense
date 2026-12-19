@@ -1,5 +1,7 @@
 # music-sense
 
+![music-sense: an AI robot with headphones turning a waveform into analysis panels](docs/banner.jpg)
+
 Lets an AI that cannot hear analyze music.
 
 `music-sense` is a Python command line tool plus a Claude Code skill.
