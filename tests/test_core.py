@@ -93,3 +93,13 @@ def test_analyze_silence(tmp_path):
     a = core.analyze_file(p, services=FakeServices())
     assert a["tempo"]["bpm"] == 0 and a["key"]["name"] == "unknown"
     assert a["loudness"]["integrated_lufs"] <= -70
+
+
+def test_light_analysis_cached_separately(song):
+    sv = FakeServices()
+    core.get_analysis(song, services=sv, tags=False)
+    n = len(sv.calls)
+    assert core.get_analysis(song, services=sv, tags=False)["tags"] is None
+    assert len(sv.calls) == n
+    full = core.get_analysis(song, services=sv)
+    assert full["tags"] is not None

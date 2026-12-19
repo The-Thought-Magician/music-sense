@@ -7,8 +7,9 @@ from . import models
 SCHEMA = "v1"
 
 
-def key(file_hash, stems):
-    return f"{file_hash[:32]}-{SCHEMA}-{'stems' if stems else 'plain'}"
+def key(file_hash, stems, tags=True):
+    kind = "stems" if stems else "plain" if tags else "light"
+    return f"{file_hash[:32]}-{SCHEMA}-{kind}"
 
 
 def path(k):

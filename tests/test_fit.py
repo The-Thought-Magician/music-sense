@@ -66,8 +66,21 @@ def test_filter_runs_in_ffmpeg(tmp_path):
     m = write_wav(tmp_path / "m.wav", _music(0.5))
     v = write_wav(tmp_path / "v.wav", _voice())
     out = tmp_path / "o.wav"
-    cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(m), "-i", str(v), "-filter_complex",
-           r["ducking"]["ffmpeg_filter"], "-map", "[out]", str(out)]
+    cmd = [
+        "ffmpeg",
+        "-v",
+        "error",
+        "-y",
+        "-i",
+        str(m),
+        "-i",
+        str(v),
+        "-filter_complex",
+        r["ducking"]["ffmpeg_filter"],
+        "-map",
+        "[out]",
+        str(out),
+    ]
     res = subprocess.run(cmd, capture_output=True)
     assert res.returncode == 0, res.stderr.decode()
     assert out.stat().st_size > 1000
@@ -78,7 +91,11 @@ def test_video_length_logic():
     assert r["length"]["needs_cut"] and r["length"]["target_s"] == 45.0
     assert "music-sense cut" in r["length"]["advice"]
     r2 = fit.analyze(_music(0.1, 20.0), _voice(20.0), SR, video_length=10.0)
-    assert r2["length"]["needs_cut"] and "shorter" in r2["length"]["advice"].lower() or "trim" in r2["length"]["advice"].lower()
+    assert (
+        r2["length"]["needs_cut"]
+        and "shorter" in r2["length"]["advice"].lower()
+        or "trim" in r2["length"]["advice"].lower()
+    )
     r3 = fit.analyze(_music(0.1, 20.0), _voice(20.0), SR)
     assert r3["length"]["target_s"] == pytest.approx(20.0, abs=0.1)
     assert not r3["length"]["needs_cut"]
@@ -99,3 +116,16 @@ def test_verdict_bands():
 def test_music_shorter_than_voice_handled():
     r = fit.analyze(tone([60], 8.0, SR, amp=0.1), _voice(20.0), SR)
     assert r["score"] is not None
+
+
+def test_voice_activity_bridges_short_gaps():
+    v = np.concatenate(
+        [
+            speech_like(1.0, pauses=(), amp=0.3),
+            np.zeros(int(0.4 * SR), np.float32),
+            speech_like(1.0, pauses=(), amp=0.3),
+        ]
+    )
+    act, step = fit.voice_activity(v, SR)
+    t = np.arange(len(act)) * step
+    assert act[(t > 1.05) & (t < 1.35)].all()

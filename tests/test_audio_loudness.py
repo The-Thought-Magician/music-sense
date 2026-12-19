@@ -84,3 +84,20 @@ def test_energy_curve_silence_floor():
 def test_energy_curve_partial_last_second():
     y = tone([69], 2.5, SR)
     assert len(loudness.energy_curve(y, SR, -20.0)) == 3
+
+
+def test_file_hash_missing(tmp_path):
+    with pytest.raises(audio.DecodeError):
+        audio.file_hash(tmp_path / "x")
+
+
+def test_probe_missing(tmp_path):
+    with pytest.raises(audio.DecodeError):
+        audio.probe(tmp_path / "x.mp3")
+
+
+def test_loudness_garbage_file(tmp_path):
+    p = tmp_path / "x.wav"
+    p.write_bytes(b"garbage")
+    with pytest.raises(audio.DecodeError):
+        loudness.measure(p)

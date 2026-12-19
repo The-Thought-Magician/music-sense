@@ -27,7 +27,13 @@ def markdown(a):
         L += ["", "Events:", ""]
         L += [f"- {e['type']} at {fmt_time(e['start'])}-{fmt_time(e['end'])}" for e in a["events"]]
     vb = a["voice_band"]
-    L += ["", "## Talks-over-ability", "", f"Score: {vb['talks_over_score']}/100. Speech-band share: {vb['mean_share'] * 100:.0f}%.", ""]
+    L += [
+        "",
+        "## Talks-over-ability",
+        "",
+        f"Score: {vb['talks_over_score']}/100. Speech-band share: {vb['mean_share'] * 100:.0f}%.",
+        "",
+    ]
     L += [f"- {r}" for r in vb["reasons"]]
     L += ["", "## Tags", ""]
     tg = a.get("tags")

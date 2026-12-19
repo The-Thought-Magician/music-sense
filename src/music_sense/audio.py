@@ -45,6 +45,8 @@ def encode(path, y, sr):
 
 
 def file_hash(path):
+    if not Path(path).exists():
+        raise DecodeError(f"file not found: {path}")
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for block in iter(lambda: f.read(1 << 20), b""):

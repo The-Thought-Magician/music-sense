@@ -106,3 +106,18 @@ def test_band_levels_helper():
     sp = speech_like(5.0, amp=0.3, pauses=())
     lv = voiceband.band_level_db(sp, SR, hop_s=0.5)
     assert len(lv) >= 9 and np.isfinite(lv).all()
+
+
+def test_build_up_then_drop_without_boundary():
+    energy = [-30.0] * 10 + list(np.linspace(-30, -18, 8)) + [-8.0] * 10
+    kinds = [e["type"] for e in structure.detect_events(energy, boundaries=[])]
+    assert kinds.count("build-up") == 1 and kinds.count("drop") == 1
+
+
+def test_short_unique_ending_is_outro():
+    a = chords([[48, 52, 55]], 12.0, amp=0.15)
+    b = bandpass(noise(12.0, SR, 0.15), 2000, 8000) * 3
+    c = chords([[62, 66, 69]], 9.0, amp=0.05)
+    y = np.concatenate([a, b, a, b, c]).astype(np.float32)
+    roles = [x["role"] for x in structure.analyze(y, SR, [], [])["sections"]]
+    assert roles[-1] == "outro-like"

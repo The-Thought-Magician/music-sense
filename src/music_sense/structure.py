@@ -65,13 +65,13 @@ def _roles(labels, energies, durations):
     repeated = [lab for lab in counts if counts[lab] > 1]
     chorus = None
     if repeated:
-        chorus = max(repeated, key=lambda lab: np.mean([e for l_, e in zip(labels, energies, strict=True) if l_ == lab]))
+        chorus = max(
+            repeated, key=lambda lab: np.mean([e for l_, e in zip(labels, energies, strict=True) if l_ == lab])
+        )
     total = sum(durations)
     roles = []
     for i, lab in enumerate(labels):
-        if i == 0 and counts[lab] == 1 and durations[i] <= 0.3 * total:
-            roles.append("intro-like")
-        elif i == 0 and counts[lab] > 1 and lab != chorus and i == 0:
+        if i == 0 and lab != chorus:
             roles.append("intro-like")
         elif i == n - 1 and counts[lab] == 1 and durations[i] <= 0.3 * total:
             roles.append("outro-like")
@@ -91,7 +91,9 @@ def analyze(y, sr, beat_times, downbeat_times):
     cuts = []
     if len(f) >= 2 * KERNEL:
         nov = _novelty(f)
-        peaks, _ = find_peaks(nov, distance=int(MIN_GAP / BLOCK), height=max(nov.mean() + 0.6 * nov.std(), 0.15 * nov.max()))
+        peaks, _ = find_peaks(
+            nov, distance=int(MIN_GAP / BLOCK), height=max(nov.mean() + 0.6 * nov.std(), 0.15 * nov.max())
+        )
         for p in peaks:
             t = _snap(p * BLOCK, grid)
             if MIN_GAP / 2 < t < duration - MIN_GAP / 2:
@@ -108,8 +110,11 @@ def analyze(y, sr, beat_times, downbeat_times):
     roles = _roles(labels, energies, durations)
     sections = [
         {
-            "start": round(a, 2), "end": round(b, 2), "label": chr(ord("A") + lab),
-            "role": role, "energy_db": round(float(e), 1),
+            "start": round(a, 2),
+            "end": round(b, 2),
+            "label": chr(ord("A") + lab),
+            "role": role,
+            "energy_db": round(float(e), 1),
         }  # fmt: skip
         for (a, b), lab, role, e in zip(zip(edges[:-1], edges[1:], strict=True), labels, roles, energies, strict=True)
     ]
@@ -128,7 +133,7 @@ def detect_events(energy_db, boundaries, min_rise=3.0, min_len=4):
     while i < n:
         if d[i] > 0.4:
             j = i
-            while j + 1 < n and d[j + 1] > 0.1:
+            while j + 1 < n and d[j + 1] > 0.1 and e[j + 1] - e[j] < 4.0:
                 j += 1
             if j - i + 1 >= min_len and smooth[j + 1] - smooth[i] >= min_rise * 2:
                 events.append({"type": "build-up", "start": float(i), "end": float(j + 1)})
@@ -144,8 +149,10 @@ def detect_events(energy_db, boundaries, min_rise=3.0, min_len=4):
     for ev in list(events):
         if ev["type"] == "build-up":
             k = int(ev["end"])
-            if k + 1 < len(e) and e[k + 1] - e[k - 1] >= 4.0 and not any(
-                x["type"] == "drop" and abs(x["start"] - ev["end"]) < 3 for x in events
+            if (
+                k + 1 < len(e)
+                and e[k + 1] - e[k - 1] >= 4.0
+                and not any(x["type"] == "drop" and abs(x["start"] - ev["end"]) < 3 for x in events)
             ):
                 events.append({"type": "drop", "start": ev["end"], "end": ev["end"] + 2.0})
     return sorted(events, key=lambda x: x["start"])

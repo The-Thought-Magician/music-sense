@@ -8,8 +8,8 @@ import librosa
 import numpy as np
 
 from . import audio, cache, describe, harmony, loudness, lyrics, rhythm, structure, voiceband
-from . import tags as tags_mod
 from . import stems as stems_mod
+from . import tags as tags_mod
 
 ASR = 22050
 
@@ -58,7 +58,8 @@ def analyze_file(path, *, services=None, stems=False, tags=True):
         "analysis_sample_rate": ASR,
         "tempo": {"bpm": rh["tempo_bpm"], "confidence": rh["tempo_confidence"]},
         "time_signature": {
-            "guess": rh["time_signature"], "confidence": rh["time_signature_confidence"],
+            "guess": rh["time_signature"],
+            "confidence": rh["time_signature_confidence"],
             "beats_per_bar": rh["beats_per_bar"],
         },  # fmt: skip
         "beat_times": rh["beat_times"],
@@ -92,15 +93,18 @@ def analyze_file(path, *, services=None, stems=False, tags=True):
 
 
 def get_analysis(path, *, services=None, stems=False, tags=True, use_cache=True):
-    """Cached analysis; a cached stems analysis also answers a plain request."""
+    """Cached analysis. A fuller cached result also answers a lighter request."""
     h = audio.file_hash(path)
-    keys = [cache.key(h, True)] + ([] if stems else [cache.key(h, False)])
-    if use_cache and tags:
+    keys = [cache.key(h, True)]
+    if not stems:
+        keys.append(cache.key(h, False))
+        if not tags:
+            keys.append(cache.key(h, False, tags=False))
+    if use_cache:
         for k in keys:
             hit = cache.load(k)
             if hit is not None:
                 return hit
     a = analyze_file(path, services=services, stems=stems, tags=tags)
-    if tags:
-        cache.store(cache.key(h, stems), a)
+    cache.store(cache.key(h, stems, tags), a)
     return a

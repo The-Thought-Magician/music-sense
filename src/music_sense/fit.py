@@ -14,7 +14,7 @@ def voice_activity(voice, sr):
     db = voiceband.band_level_db(voice, sr, hop_s=STEP)
     if db.max() < -80:
         return np.zeros(len(db), bool), STEP
-    thr = max(np.percentile(db, 95) - 30.0, np.percentile(db, 10) + 10.0)
+    thr = np.percentile(db, 95) - 30.0
     act = db > thr
     idx = np.flatnonzero(act)
     for a, b in zip(idx[:-1], idx[1:], strict=True):

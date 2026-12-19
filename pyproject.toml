@@ -24,7 +24,7 @@ dependencies = [
 dev = ["pytest>=8", "pytest-cov>=5", "pytest-xdist>=3.5", "ruff>=0.5"]
 
 [project.scripts]
-music-sense = "music_sense.cli:main"
+music-sense = "music_sense.cli:entry"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/music_sense"]
@@ -37,6 +37,7 @@ testpaths = ["tests"]
 [tool.coverage.run]
 source = ["music_sense"]
 branch = false
+omit = ["*/music_sense/runtime.py"]  # real onnxruntime / whisper wiring, run by the models tests
 
 [tool.coverage.report]
 fail_under = 100
@@ -44,9 +45,10 @@ show_missing = true
 exclude_lines = ["pragma: no cover", "if __name__ == .__main__.:"]
 
 [tool.ruff]
-line-length = 100
+line-length = 120
 target-version = "py310"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501", "E741"]

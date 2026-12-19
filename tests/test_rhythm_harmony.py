@@ -58,3 +58,11 @@ def test_key_a_minor():
 def test_key_silence():
     k = harmony.estimate_key(silence(4), SR)
     assert k["name"] == "unknown" and k["confidence"] == 0
+
+
+def test_single_beat_returns_empty(monkeypatch):
+    import librosa
+
+    monkeypatch.setattr(librosa.beat, "beat_track", lambda **kw: (120.0, np.array([5])))
+    r = rhythm.analyze(click_track(120, 5), SR)
+    assert r["beat_times"] == [] and r["tempo_bpm"] == 0.0

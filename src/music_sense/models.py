@@ -44,39 +44,88 @@ def _head(name, folder, stem, sha_onnx, size_onnx, sha_json, size_json):
 
 _SPECS = [
     ModelSpec(
-        "effnet", "discogs-effnet-bsdynamic-1.onnx",
+        "effnet",
+        "discogs-effnet-bsdynamic-1.onnx",
         (
             f"{_ESS}feature-extractors/discogs-effnet/discogs-effnet-bsdynamic-1.onnx",
             "https://huggingface.co/Heyian/discogs-effnet-onnx/resolve/main/discogs-effnet-bsdynamic-1.onnx",
         ),
-        "a280825b334797cf677939db8cd5762c0392aedd0ca6415dbc1cd083f045e43c", 17.2, _NC, _ESS_SRC,
+        "a280825b334797cf677939db8cd5762c0392aedd0ca6415dbc1cd083f045e43c",
+        17.2,
+        _NC,
+        _ESS_SRC,
     ),  # fmt: skip
     ModelSpec(
-        "htdemucs", "htdemucs.onnx",
+        "htdemucs",
+        "htdemucs.onnx",
         ("https://huggingface.co/smank/htdemucs-onnx/resolve/main/htdemucs.onnx",),
-        "d2b401f322558cd57d67a752ed7be3fa55178a0626011eda8ac7bb74e17280c0", 290.2,
-        "MIT", "https://huggingface.co/smank/htdemucs-onnx",
+        "d2b401f322558cd57d67a752ed7be3fa55178a0626011eda8ac7bb74e17280c0",
+        290.2,
+        "MIT",
+        "https://huggingface.co/smank/htdemucs-onnx",
     ),  # fmt: skip
 ]
 _SPECS += [
-    *_head("mood", "mtg_jamendo_moodtheme", "mtg_jamendo_moodtheme-discogs-effnet-1",
-        "7d6270acaa5f4bba4b115a0d6849aca05ed6bd153dcb6d9da4f6ab9f99ef10ff", 2.61,
-        "d62cd90263e4d613fa7fcce7a831e339450394794af63685f96e065c1a896ab0", 0.0035),
-    *_head("instrument", "mtg_jamendo_instrument", "mtg_jamendo_instrument-discogs-effnet-1",
-        "9ae2d9e763d66bd8eed654d1ac3aa171e6539cb8a0e11f3dcd53df1428980802", 2.58,
-        "7d02204c6451b5615e2968ec6364bbae3b915c886e608f05f00d3a38dc5177c4", 0.0032),
-    *_head("voice", "voice_instrumental", "voice_instrumental-discogs-effnet-1",
-        "20155e4c439714b0c45c08644b73c8e12d9dccb173bd4ab9934bf1e5aee837ca", 0.49,
-        "43ac2c3b055dfaed20f6232e0f10636c287f1c5a6e5bd02c5585860031964c8f", 0.0019),
-    *_head("dance", "danceability", "danceability-discogs-effnet-1",
-        "9ce9b8c44f1dd5df5ffc124e5d41d67acf254232c1b90c7e057e079ab7cead73", 0.49,
-        "589e61dc05f0d7935be4b5fa7ab4341e5dc7cfecc6898f83503558564790cd75", 0.0019),
-    ModelSpec("genre_labels", "genre_discogs400-discogs-effnet-1.json", (f"{_ESS}classification-heads/genre_discogs400/genre_discogs400-discogs-effnet-1.json",),
-        "2d367319d9b782ffa10f69abf0e805b3ac4e10899025e5bdbaceda3919b243e0", 0.0143, _NC, _ESS_SRC),
+    *_head(
+        "mood",
+        "mtg_jamendo_moodtheme",
+        "mtg_jamendo_moodtheme-discogs-effnet-1",
+        "7d6270acaa5f4bba4b115a0d6849aca05ed6bd153dcb6d9da4f6ab9f99ef10ff",
+        2.61,
+        "d62cd90263e4d613fa7fcce7a831e339450394794af63685f96e065c1a896ab0",
+        0.0035,
+    ),
+    *_head(
+        "instrument",
+        "mtg_jamendo_instrument",
+        "mtg_jamendo_instrument-discogs-effnet-1",
+        "9ae2d9e763d66bd8eed654d1ac3aa171e6539cb8a0e11f3dcd53df1428980802",
+        2.58,
+        "7d02204c6451b5615e2968ec6364bbae3b915c886e608f05f00d3a38dc5177c4",
+        0.0032,
+    ),
+    *_head(
+        "voice",
+        "voice_instrumental",
+        "voice_instrumental-discogs-effnet-1",
+        "20155e4c439714b0c45c08644b73c8e12d9dccb173bd4ab9934bf1e5aee837ca",
+        0.49,
+        "43ac2c3b055dfaed20f6232e0f10636c287f1c5a6e5bd02c5585860031964c8f",
+        0.0019,
+    ),
+    *_head(
+        "dance",
+        "danceability",
+        "danceability-discogs-effnet-1",
+        "9ce9b8c44f1dd5df5ffc124e5d41d67acf254232c1b90c7e057e079ab7cead73",
+        0.49,
+        "589e61dc05f0d7935be4b5fa7ab4341e5dc7cfecc6898f83503558564790cd75",
+        0.0019,
+    ),
+    ModelSpec(
+        "genre_labels",
+        "genre_discogs400-discogs-effnet-1.json",
+        (f"{_ESS}classification-heads/genre_discogs400/genre_discogs400-discogs-effnet-1.json",),
+        "2d367319d9b782ffa10f69abf0e805b3ac4e10899025e5bdbaceda3919b243e0",
+        0.0143,
+        _NC,
+        _ESS_SRC,
+    ),
 ]
 
 REGISTRY = {s.name: s for s in _SPECS}
-TAG_MODELS = ("effnet", "genre_labels", "mood", "mood_labels", "instrument", "instrument_labels", "voice", "voice_labels", "dance", "dance_labels")
+TAG_MODELS = (
+    "effnet",
+    "genre_labels",
+    "mood",
+    "mood_labels",
+    "instrument",
+    "instrument_labels",
+    "voice",
+    "voice_labels",
+    "dance",
+    "dance_labels",
+)
 
 
 def _announce(spec, folder):
